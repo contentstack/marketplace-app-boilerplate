@@ -1,21 +1,22 @@
 // module dependencies
 import { Page } from '@playwright/test';
-const axios = require('axios');
-const jsonfile = require('jsonfile');
-const FormData = require('form-data');
-const path = require('path');
-const fs = require('fs');
+import axios from 'axios';
+import jsonfile from 'jsonfile';
+import FormData from 'form-data';
+import path from 'path';
+import fs from 'fs';
 import { EntryPage } from '../pages/EntryPage';
+import { safeError } from '../../src/common/utils/safeError';
 
 interface ExtensionUid {
   uid: string;
 }
 
-const { STACK_API_KEY, ORG_ID, APP_BASE_URL, EMAIL, PASSWORD, DEVELOPER_HUB_API, BASE_API_URL }: any = process.env;
+const { STACK_API_KEY, ORG_ID, APP_BASE_URL, EMAIL, PASSWORD, DEVELOPER_HUB_API, BASE_API_URL } = process.env;
 
 const file = 'data.json';
 
-const savedObj: any = {};
+const savedObj: Record<string, string> = {};
 
 // initialize entry class
 export const initializeEntry = async (page: Page) => {
@@ -23,19 +24,19 @@ export const initializeEntry = async (page: Page) => {
 };
 
 // entry page access
-export const entryPageFlow = async (savedCredentials: { contentTypeId: any; entryUid: any }, entryPage: EntryPage) => {
+export const entryPageFlow = async (savedCredentials: { contentTypeId: string; entryUid: string }, entryPage: EntryPage) => {
   //navigate to stacks page
   const { contentTypeId, entryUid } = savedCredentials;
   await entryPage.navigateToEntry(STACK_API_KEY, contentTypeId, entryUid);
 };
 
-const writeFile = async (obj: any) => {
+const writeFile = async (obj: Record<string, string>) => {
   jsonfile
     .writeFile(file, obj)
-    .then((res: any) => {
+    .then((res: void) => {
       return res;
     })
-    .catch((error: any) => console.error(error));
+    .catch((error: unknown) => console.error(safeError(error)));
 };
 
 // Upload an asset to the stack
@@ -44,19 +45,19 @@ export const assetUpload = async (stackApiKey: string | undefined, authToken: st
   const readFile = await fs.createReadStream(assetPath);
   const form = new FormData();
   form.append('asset[upload]', readFile, 'test-asset');
-  let options = {
+  const options = {
     headers: { 'Content-Type': 'multipart/form-data', api_key: stackApiKey, authtoken: authToken, ...form.getHeaders() },
     data: form,
   };
   try {
     return await axios.post(`https://${BASE_API_URL}/v3/assets`, form, options);
   } catch (error) {
-    console.error(error);
+    console.error(safeError(error));
   }
 };
 
 export const deleteAsset = async (authToken: string, assetUid: string) => {
-  let options = {
+  const options = {
     url: `https://${BASE_API_URL}/v3/assets/${assetUid}`,
     method: 'DELETE',
     headers: {
@@ -68,13 +69,13 @@ export const deleteAsset = async (authToken: string, assetUid: string) => {
   try {
     return await axios(options);
   } catch (error) {
-    console.error(error);
+    console.error(safeError(error));
   }
 };
 
 // get authtoken
 export const getAuthToken = async () => {
-  let options = {
+  const options = {
     url: `https://${BASE_API_URL}/v3/user-session`,
     method: 'POST',
     headers: {
@@ -88,18 +89,18 @@ export const getAuthToken = async () => {
     },
   };
   try {
-    let result = await axios(options);
+    const result = await axios(options);
     savedObj['authToken'] = result.data.user.authtoken;
     await writeFile(savedObj);
     return result.data.user.authtoken;
   } catch (error) {
-    console.error(error);
+    console.error(safeError(error));
   }
 };
 
 // create app in developer hub
 export const createApp = async (authToken: string) => {
-  let options = {
+  const options = {
     url: `https://${DEVELOPER_HUB_API}/apps`,
     method: 'POST',
     headers: {
@@ -113,7 +114,7 @@ export const createApp = async (authToken: string) => {
     },
   };
   try {
-    let result = await axios(options);
+    const result = await axios(options);
     return result.data.data.uid;
   } catch (error) {
     return error;
@@ -122,7 +123,7 @@ export const createApp = async (authToken: string) => {
 
 // updating app in developer hub & set baseUrl
 export const updateApp = async (authToken: string, appId: string) => {
-  let options = {
+  const options = {
     url: `https://${DEVELOPER_HUB_API}/apps/${appId}`,
     method: 'PUT',
     headers: {
@@ -169,16 +170,6 @@ export const updateApp = async (authToken: string, appId: string) => {
             ],
           },
           {
-            type: 'cs.cm.stack.rte',
-            meta: [
-              {
-                name: `JsonRte Boilerplate _${Math.floor(Math.random() * 1000)}`,
-                enabled: true,
-                path: '/json-rte.js',
-              },
-            ],
-          },
-          {
             type: 'cs.cm.stack.config',
             meta: [
               {
@@ -208,7 +199,7 @@ export const updateApp = async (authToken: string, appId: string) => {
     },
   };
   try {
-    let result = await axios(options);
+    const result = await axios(options);
     return result.data;
   } catch (error) {
     return error;
@@ -217,7 +208,7 @@ export const updateApp = async (authToken: string, appId: string) => {
 
 // get installed app
 export const getInstalledApp = async (authToken: string, appId: string) => {
-  let options = {
+  const options = {
     url: `https://${DEVELOPER_HUB_API}/apps/${appId}/installations`,
     method: 'GET',
     headers: {
@@ -236,7 +227,7 @@ export const getInstalledApp = async (authToken: string, appId: string) => {
 
 // install app in stack & return installation id
 export const installApp = async (authToken: string, appId: string, stackApiKey: string | undefined) => {
-  let options = {
+  const options = {
     url: `https://${DEVELOPER_HUB_API}/apps/${appId}/install`,
     method: 'POST',
     headers: {
@@ -250,7 +241,7 @@ export const installApp = async (authToken: string, appId: string, stackApiKey: 
     },
   };
   try {
-    let result = await axios(options);
+    const result = await axios(options);
     return result.data.data.installation_uid;
   } catch (error) {
     return error;
@@ -259,7 +250,7 @@ export const installApp = async (authToken: string, appId: string, stackApiKey: 
 
 // uninstall app from the stack
 export const uninstallApp = async (authToken: string, installId: string) => {
-  let options = {
+  const options = {
     url: `https://${DEVELOPER_HUB_API}/installations/${installId}`,
     method: 'DELETE',
     headers: {
@@ -269,7 +260,7 @@ export const uninstallApp = async (authToken: string, installId: string) => {
     },
   };
   try {
-    let result = await axios(options);
+    const result = await axios(options);
     return result.data;
   } catch (error) {
     return error;
@@ -278,7 +269,7 @@ export const uninstallApp = async (authToken: string, installId: string) => {
 
 // deletes the created test app during tear down
 export const deleteApp = async (token: string, appId: string) => {
-  let options = {
+  const options = {
     url: `https://${DEVELOPER_HUB_API}/apps/${appId}`,
     method: 'DELETE',
     headers: {
@@ -297,7 +288,7 @@ export const deleteApp = async (token: string, appId: string) => {
 // create content-type
 export const createContentType = async (authToken: string, extension_uid: ExtensionUid[]) => {
   const generateUid = `Test Content Type_${Math.floor(Math.random() * 1000)}`;
-  let options = {
+  const options = {
     url: `https://${BASE_API_URL}/v3/content_types`,
     method: 'POST',
     headers: {
@@ -349,7 +340,7 @@ export const createContentType = async (authToken: string, extension_uid: Extens
     },
   };
   try {
-    let result = await axios(options);
+    const result = await axios(options);
     return result.data;
   } catch (error) {
     return error;
@@ -358,8 +349,8 @@ export const createContentType = async (authToken: string, extension_uid: Extens
 
 // create entry
 export const createEntry = async (authToken: string, contentTypeId: string) => {
-  let generateTitle = `Test Entry ${Math.floor(Math.random() * 1000)}`;
-  let options = {
+  const generateTitle = `Test Entry ${Math.floor(Math.random() * 1000)}`;
+  const options = {
     url: `https://${BASE_API_URL}/v3/content_types/${contentTypeId}/entries`,
     params: { locale: 'en-us' },
     method: 'POST',
@@ -376,7 +367,7 @@ export const createEntry = async (authToken: string, contentTypeId: string) => {
     },
   };
   try {
-    let result = await axios(options);
+    const result = await axios(options);
     return result.data;
   } catch (error) {
     return error;
@@ -385,7 +376,7 @@ export const createEntry = async (authToken: string, contentTypeId: string) => {
 
 // deletes the created content type during tear down
 export const deleteContentType = async (token: string, contentTypeId: string) => {
-  let options = {
+  const options = {
     url: `https://${BASE_API_URL}/v3/content_types/${contentTypeId}`,
     method: 'DELETE',
     headers: {
@@ -403,7 +394,7 @@ export const deleteContentType = async (token: string, contentTypeId: string) =>
 
 // get list of apps/extension IDs
 export const getExtensionFieldUid = async (authToken: string) => {
-  let options = {
+  const options = {
     url: `https://${BASE_API_URL}/v3/extensions`,
     method: 'GET',
     params: {
@@ -418,10 +409,10 @@ export const getExtensionFieldUid = async (authToken: string) => {
     },
   };
   try {
-    let result = await axios(options);
+    const result = await axios(options);
     return result.data.extensions[0].uid;
   } catch (error) {
-    console.error(error);
+    console.error(safeError(error));
   }
 };
 

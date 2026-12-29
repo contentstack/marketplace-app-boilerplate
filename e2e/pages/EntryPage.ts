@@ -46,7 +46,7 @@ export class EntryPage {
   async validateDashboardWidget() {
     const frame = await this.accessFrame();
     await frame?.waitForSelector('.ui-container');
-    const locateText: any = await frame?.locator('text="Dashboard Widget"');
+    const locateText = frame?.locator('text="Dashboard Widget"');
     const matchText = await locateText?.innerText();
     expect(matchText).toBe('Dashboard Widget');
   }
@@ -66,7 +66,7 @@ export class EntryPage {
   async validateCustomFieldWithInvalidJWTToken() {
     const frame = await this.accessFrame();
     await frame?.waitForSelector('.app-failed-container');
-    const locateText = await frame?.locator("text='The App was loaded outside Contentstack Dashboard.'");
+    const locateText = await frame?.locator("text='This location could not be verified'");
     return locateText?.isVisible();
   }
 }
